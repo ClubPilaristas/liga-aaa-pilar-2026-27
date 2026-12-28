@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <!-- Cabecera institucional -->
@@ -75,6 +75,17 @@
             </div>
             <div id="global-search-results" class="search-dropdown" role="listbox" hidden></div>
           </div>
+
+          <button type="button" id="share-app-btn" class="share-btn" aria-label="Compartir la app por WhatsApp">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+            <span>Compartir</span>
+          </button>
 
           <button type="button" id="install-app-btn" class="install-btn" hidden aria-label="Instalar aplicación en el móvil o PC">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -158,7 +169,13 @@
           <span class="modal-eyebrow" id="team-modal-division"></span>
           <h2 class="modal-title" id="team-modal-title"></h2>
         </div>
-        <button type="button" class="modal-close" id="team-modal-close" aria-label="Cerrar ficha">×</button>
+        <div class="modal-header-actions">
+          <button type="button" class="modal-fav-btn" id="team-modal-fav" aria-pressed="false" aria-label="Marcar como equipo favorito">
+            <span class="fav-star" aria-hidden="true">☆</span>
+            <span class="fav-label">Favorito</span>
+          </button>
+          <button type="button" class="modal-close" id="team-modal-close" aria-label="Cerrar ficha">×</button>
+        </div>
       </div>
       <div class="modal-body" id="team-modal-body"></div>
       <div class="modal-footer">
@@ -206,7 +223,7 @@
   </footer>
 
   <!-- Scripts modulares -->
-  <script src="data.js?v=5"></script>
-  <script src="app.js?v=4"></script>
+  <script src="data.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

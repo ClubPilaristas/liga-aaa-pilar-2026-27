@@ -6,13 +6,13 @@
    - Estrategia "Stale While Revalidate" para imágenes e iconos.
    ========================================================================== */
 
-const CACHE_NAME = "liga-aa-pilar-v5";
+const CACHE_NAME = "liga-aa-pilar-v7";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=4",
-  "./data.js?v=5",
-  "./app.js?v=4",
+  "./styles.css?v=7",
+  "./data.js?v=7",
+  "./app.js?v=7",
   "./manifest.webmanifest",
   "./assets/logo-liga.jpg",
   "./assets/icon-180.png",

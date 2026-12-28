@@ -12,12 +12,32 @@
     return;
   }
 
+  const FAV_STORAGE_KEY = "liga-aa-pilar-fav-team";
+
+  function loadFavoriteTeam() {
+    try {
+      return window.localStorage.getItem(FAV_STORAGE_KEY) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  function saveFavoriteTeam(teamName) {
+    try {
+      if (teamName) window.localStorage.setItem(FAV_STORAGE_KEY, teamName);
+      else window.localStorage.removeItem(FAV_STORAGE_KEY);
+    } catch {
+      // Sin almacenamiento persistente disponible
+    }
+  }
+
   const state = {
     activeTab: "inicio",
     activeSegundaGroup: "g1",
     activeMobileSection: { dh: "tabla", primera: "tabla", segunda: "tabla" },
     activeRound: { dh: "last", primera: "last", g1: "last", g2: "last", g3: "last" },
     highlightedTeam: null,
+    favoriteTeam: loadFavoriteTeam(),
     rulesQuery: "",
     modalTeam: null
   };
@@ -96,7 +116,9 @@
           pos,
           stats: { ...row, dg: getGD(row) },
           lastMatch: null,
-          nextMatch: null
+          nextMatch: null,
+          history: [],
+          form: []
         });
       });
 
@@ -111,11 +133,71 @@
             pos: null,
             stats: null,
             lastMatch: null,
-            nextMatch: null
+            nextMatch: null,
+            history: [],
+            form: []
           });
         }
         return teamMap.get(name);
       };
+
+      // Construir histórico cronológico completo (J1 -> última jornada)
+      const roundBuckets = new Map();
+      (source.roundsHistory || []).forEach((r) => {
+        if (typeof r.round === "number") {
+          roundBuckets.set(r.round, { round: r.round, label: r.label || `Jornada ${r.round}`, results: r.results || [] });
+        }
+      });
+
+      const lastNumMatch = String(div.lastRoundLabel || "").match(/(\d+)/);
+      const lastRoundNum = lastNumMatch ? parseInt(lastNumMatch[1], 10) : 99;
+      roundBuckets.set(lastRoundNum, {
+        round: lastRoundNum,
+        label: div.lastRoundLabel || `Jornada ${lastRoundNum}`,
+        results: source.lastResults || []
+      });
+
+      Array.from(roundBuckets.values())
+        .sort((a, b) => a.round - b.round)
+        .forEach((bucket) => {
+          (bucket.results || []).forEach((m) => {
+            if (!m || m.bye) return;
+            const home = ensureTeam(m.home);
+            const away = ensureTeam(m.away);
+            const isPostponed = m.status === "APLAZADO";
+            const hasScore = !isPostponed && typeof m.homeScore === "number" && typeof m.awayScore === "number";
+
+            if (home) {
+              const res = hasScore ? (m.homeScore > m.awayScore ? "G" : m.homeScore === m.awayScore ? "E" : "P") : null;
+              home.history.push({
+                round: bucket.round,
+                label: bucket.label,
+                isHome: true,
+                opponent: m.away,
+                teamScore: hasScore ? m.homeScore : null,
+                oppScore: hasScore ? m.awayScore : null,
+                status: isPostponed ? "APLAZADO" : "PLAYED",
+                result: res,
+                note: m.note || ""
+              });
+            }
+
+            if (away) {
+              const res = hasScore ? (m.awayScore > m.homeScore ? "G" : m.awayScore === m.homeScore ? "E" : "P") : null;
+              away.history.push({
+                round: bucket.round,
+                label: bucket.label,
+                isHome: false,
+                opponent: m.home,
+                teamScore: hasScore ? m.awayScore : null,
+                oppScore: hasScore ? m.homeScore : null,
+                status: isPostponed ? "APLAZADO" : "PLAYED",
+                result: res,
+                note: m.note || ""
+              });
+            }
+          });
+        });
 
       (source.lastResults || []).forEach((m) => {
         const home = ensureTeam(m.home);
@@ -131,7 +213,12 @@
         if (away) away.nextMatch = m;
       });
 
-      teamMap.forEach((entry) => entries.push(entry));
+      teamMap.forEach((entry) => {
+        entry.form = entry.history
+          .filter((h) => h.status === "PLAYED" && h.result)
+          .slice(-5);
+        entries.push(entry);
+      });
     };
 
     addDivision(DATA.dh);
@@ -157,6 +244,26 @@
     `;
   }
 
+  function renderFormPills(form) {
+    if (!form || form.length === 0) {
+      return '<span class="form-empty">-</span>';
+    }
+    return `<div class="form-pills" aria-label="Racha de últimos ${form.length} partidos (de más antiguo a más reciente)">${form
+      .map((item, idx) => {
+        const cls = item.result === "G" ? "is-g" : item.result === "E" ? "is-e" : "is-p";
+        const latest = idx === form.length - 1 ? " is-latest" : "";
+        const verb = item.result === "G" ? "Victoria" : item.result === "E" ? "Empate" : "Derrota";
+        const title = `J${item.round}: ${verb} ${item.teamScore}-${item.oppScore} vs ${item.opponent}`;
+        return `<span class="form-pill ${cls}${latest}" title="${escapeHtml(title)}">${escapeHtml(item.result)}</span>`;
+      })
+      .join("")}</div>`;
+  }
+
+  function getTeamForm(teamName) {
+    const entry = TEAM_INDEX.find((e) => e.team === teamName);
+    return entry ? entry.form : [];
+  }
+
   function renderStandingsCard(title, badgeText, standings, zones, extraNote = "", footnote = "") {
     let bodyHtml = "";
 
@@ -174,12 +281,14 @@
           const isHl = state.highlightedTeam && state.highlightedTeam === row.team ? "is-highlighted" : "";
           const dg = getGD(row);
           const noteMarker = row.note ? `<span class="team-row-note" title="${escapeHtml(row.note)}">*</span>` : "";
+          const favMarker = state.favoriteTeam === row.team ? '<span class="team-fav-badge" title="Tu equipo favorito">★</span>' : "";
+          const formHtml = renderFormPills(getTeamForm(row.team));
 
           return `
             <tr class="${zoneClass} ${isHl}" data-team-row="${escapeHtml(row.team)}">
               <td class="pos-cell">${escapeHtml(pos)}º</td>
               <td class="col-team">
-                <button type="button" class="team-link-btn" data-open-team="${escapeHtml(row.team)}">${escapeHtml(row.team)}</button>${noteMarker}
+                <button type="button" class="team-link-btn" data-open-team="${escapeHtml(row.team)}">${escapeHtml(row.team)}</button>${noteMarker}${favMarker}
               </td>
               <td>${escapeHtml(row.pj ?? "-")}</td>
               <td class="col-hide-mobile">${escapeHtml(row.pg ?? "-")}</td>
@@ -188,6 +297,7 @@
               <td class="col-hide-mobile">${escapeHtml(row.gf ?? "-")}</td>
               <td class="col-hide-mobile">${escapeHtml(row.gc ?? "-")}</td>
               <td>${escapeHtml(formatGD(dg))}</td>
+              <td class="col-hide-mobile" title="Últimos 5 partidos (izquierda más antiguo → derecha más reciente)">${formHtml}</td>
               <td class="pts-cell">${escapeHtml(row.pts ?? "-")}</td>
             </tr>
           `;
@@ -208,6 +318,7 @@
                 <th class="col-hide-mobile" title="Goles a favor">GF</th>
                 <th class="col-hide-mobile" title="Goles en contra">GC</th>
                 <th title="Diferencia de goles">DG</th>
+                <th class="col-hide-mobile" title="Racha de últimos 5 partidos">Racha</th>
                 <th title="Puntos">PTS</th>
               </tr>
             </thead>
@@ -585,6 +696,48 @@
     const segundaMvp =
       DATA.segunda.globalMvp || DATA.segunda.groups.g1.mvp || DATA.segunda.groups.g2.mvp || DATA.segunda.groups.g3.mvp || null;
 
+    const favEntry = state.favoriteTeam ? TEAM_INDEX.find((e) => e.team === state.favoriteTeam) : null;
+    const favCardHtml = favEntry
+      ? `
+        <section class="fav-team-card" aria-label="Mi equipo favorito">
+          <div class="fav-team-top">
+            <div>
+              <span class="fav-team-eyebrow">★ Mi equipo · ${escapeHtml(favEntry.divisionLabel)}</span>
+              <h3 class="fav-team-name">${escapeHtml(favEntry.team)}</h3>
+            </div>
+            <div>${renderFormPills(favEntry.form)}</div>
+          </div>
+          ${
+            favEntry.stats
+              ? `<div class="fav-team-stats">
+                  <span><strong>${escapeHtml(favEntry.pos)}º</strong> en tabla</span>
+                  <span><strong>${escapeHtml(favEntry.stats.pts)}</strong> pts</span>
+                  <span><strong>${escapeHtml(favEntry.stats.pj)}</strong> PJ</span>
+                  <span>DG <strong>${escapeHtml(formatGD(favEntry.stats.dg))}</strong></span>
+                </div>`
+              : ""
+          }
+          <div class="fav-team-footer">
+            <div class="fav-team-next">
+              <strong>Próximo:</strong>
+              ${
+                favEntry.nextMatch
+                  ? favEntry.nextMatch.bye
+                    ? "DESCANSA esta jornada"
+                    : `${escapeHtml(favEntry.nextMatch.home)} vs ${escapeHtml(favEntry.nextMatch.away)} · ${escapeHtml([favEntry.nextMatch.date, favEntry.nextMatch.time].filter(Boolean).join(" "))}`
+                  : "Por confirmar"
+              }
+            </div>
+            <div class="fav-team-actions">
+              <button type="button" class="btn btn-primary btn-sm" data-open-team="${escapeHtml(favEntry.team)}">Ver ficha</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-goto-team="${escapeHtml(favEntry.team)}" data-goto-tab="${escapeHtml(favEntry.tab)}" data-goto-group="${escapeHtml(favEntry.groupId || "")}">Ver tabla</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-unpin-fav="true" title="Quitar favorito">Quitar</button>
+            </div>
+          </div>
+        </section>
+      `
+      : "";
+
     panel.innerHTML = `
       <section class="hero-banner">
         <div class="hero-grid">
@@ -611,6 +764,8 @@
           </div>
         </div>
       </section>
+
+      ${favCardHtml}
 
       <div class="division-cards-grid">
         <article class="division-card">
@@ -1211,6 +1366,16 @@
   /* ------------------------------------------------------------------------
      Modal ficha rápida de equipo
      ------------------------------------------------------------------------ */
+  function syncModalFavButton() {
+    const favBtn = document.getElementById("team-modal-fav");
+    if (!favBtn || !state.modalTeam) return;
+    const isFav = state.favoriteTeam === state.modalTeam.team;
+    favBtn.classList.toggle("is-active", isFav);
+    favBtn.setAttribute("aria-pressed", isFav ? "true" : "false");
+    favBtn.querySelector(".fav-star").textContent = isFav ? "★" : "☆";
+    favBtn.querySelector(".fav-label").textContent = isFav ? "En Inicio" : "Favorito";
+  }
+
   function openTeamModal(teamName) {
     const entry = TEAM_INDEX.find((e) => e.team === teamName);
     if (!entry) return;
@@ -1218,6 +1383,7 @@
 
     document.getElementById("team-modal-division").textContent = entry.divisionLabel;
     document.getElementById("team-modal-title").textContent = entry.team;
+    syncModalFavButton();
 
     const statsHtml = entry.stats
       ? `
@@ -1238,15 +1404,15 @@
       `
       : `<p style="margin:0; font-size:13.5px; color:var(--text-muted);">Estadísticas pendientes de cargar en clasificación.</p>`;
 
-    const lastMatchHtml = entry.lastMatch
-      ? `<div class="notice-item"><div class="notice-item-title">Último resultado</div><div class="notice-item-text">${
-          entry.lastMatch.bye
-            ? "DESCANSA"
-            : entry.lastMatch.status === "APLAZADO"
-            ? `${escapeHtml(entry.lastMatch.home)} vs ${escapeHtml(entry.lastMatch.away)} (APLAZADO)`
-            : `${escapeHtml(entry.lastMatch.home)} ${escapeHtml(entry.lastMatch.homeScore)} - ${escapeHtml(entry.lastMatch.awayScore)} ${escapeHtml(entry.lastMatch.away)}${entry.lastMatch.date ? ` (${escapeHtml(entry.lastMatch.date)})` : ""}`
-        }</div></div>`
-      : "";
+    const formBoxHtml = `
+      <div class="modal-form-box">
+        <div>
+          <div class="modal-form-label">Racha últimos 5 partidos</div>
+          <div class="modal-form-hint">Izquierda más antiguo → derecha más reciente</div>
+        </div>
+        ${renderFormPills(entry.form)}
+      </div>
+    `;
 
     const nextMatchHtml = entry.nextMatch
       ? `<div class="notice-item is-warning"><div class="notice-item-title">Próximo partido</div><div class="notice-item-text">${
@@ -1256,7 +1422,39 @@
         }</div></div>`
       : `<div class="notice-item"><div class="notice-item-title">Próximo partido</div><div class="notice-item-text">Pendiente de publicar horario.</div></div>`;
 
-    document.getElementById("team-modal-body").innerHTML = statsHtml + lastMatchHtml + nextMatchHtml;
+    const historyItems = (entry.history || []).slice().reverse();
+    const historyHtml = historyItems.length
+      ? `
+        <div>
+          <h3 class="modal-history-title">Historial de la temporada (${historyItems.length} ${historyItems.length === 1 ? "partido" : "partidos"})</h3>
+          <div class="modal-history-list">
+            ${historyItems
+              .map((h) => {
+                const isPostponed = h.status === "APLAZADO";
+                const loc = h.isHome ? "vs" : "@";
+                const pillCls = h.result === "G" ? "is-g" : h.result === "E" ? "is-e" : "is-p";
+                const right = isPostponed
+                  ? '<span class="history-badge-postponed">APLAZADO</span>'
+                  : `<div class="history-result"><span class="history-score">${escapeHtml(h.teamScore)} - ${escapeHtml(h.oppScore)}</span><span class="form-pill ${pillCls}">${escapeHtml(h.result)}</span></div>`;
+
+                return `
+                  <div class="history-row ${isPostponed ? "is-postponed" : ""}">
+                    <span class="history-round">J${escapeHtml(h.round)}</span>
+                    <div class="history-match">
+                      <span>${loc} <strong>${escapeHtml(h.opponent)}</strong></span>
+                      ${h.note ? `<span class="history-note">${escapeHtml(h.note)}</span>` : ""}
+                    </div>
+                    ${right}
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        </div>
+      `
+      : "";
+
+    document.getElementById("team-modal-body").innerHTML = statsHtml + formBoxHtml + nextMatchHtml + historyHtml;
     document.getElementById("team-modal").hidden = false;
   }
 
@@ -1471,11 +1669,39 @@
   }
 
   /* ------------------------------------------------------------------------
+     Botón Compartir (hoja nativa en móvil / WhatsApp directo en escritorio)
+     ------------------------------------------------------------------------ */
+  function setupShareButton() {
+    const shareBtn = document.getElementById("share-app-btn");
+    if (!shareBtn) return;
+
+    const OFFICIAL_URL = "https://clubpilaristas.github.io/liga-aaa-pilar-2026-27/";
+    const shareUrl = location.protocol === "https:" ? location.href.split("#")[0] : OFFICIAL_URL;
+    const shareTitle = `${DATA.meta.title} · ${DATA.meta.season}`;
+    const shareText = `Sigue la ${DATA.meta.title} (${DATA.meta.season}): clasificaciones, resultados, horarios, racha, Pichichi, MVP y normativa.`;
+
+    shareBtn.addEventListener("click", async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+
+      const waText = encodeURIComponent(`${shareText}\n${shareUrl}`);
+      window.open(`https://wa.me/?text=${waText}`, "_blank", "noopener,noreferrer");
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      Inicialización
      ------------------------------------------------------------------------ */
   function init() {
     setupLogoFallback();
     setupPWA();
+    setupShareButton();
     renderMetaBanner();
     renderInicio();
     renderDH();
@@ -1494,6 +1720,26 @@
 
     // Delegación de eventos dentro de <main>
     document.querySelector(".site-main").addEventListener("click", (e) => {
+      const unpinBtn = e.target.closest("[data-unpin-fav]");
+      if (unpinBtn) {
+        state.favoriteTeam = "";
+        saveFavoriteTeam("");
+        renderInicio();
+        renderDH();
+        renderPrimera();
+        renderSegunda();
+        return;
+      }
+
+      const gotoTeamBtn = e.target.closest("[data-goto-team]");
+      if (gotoTeamBtn) {
+        switchTab(gotoTeamBtn.dataset.gotoTab, {
+          groupId: gotoTeamBtn.dataset.gotoGroup || null,
+          highlightTeam: gotoTeamBtn.dataset.gotoTeam
+        });
+        return;
+      }
+
       const gotoBtn = e.target.closest("[data-goto-tab]");
       if (gotoBtn) {
         switchTab(gotoBtn.dataset.gotoTab);
@@ -1535,6 +1781,20 @@
     });
 
     // Eventos del modal
+    const modalFavBtn = document.getElementById("team-modal-fav");
+    if (modalFavBtn) {
+      modalFavBtn.addEventListener("click", () => {
+        if (!state.modalTeam) return;
+        const name = state.modalTeam.team;
+        state.favoriteTeam = state.favoriteTeam === name ? "" : name;
+        saveFavoriteTeam(state.favoriteTeam);
+        syncModalFavButton();
+        renderInicio();
+        renderDH();
+        renderPrimera();
+        renderSegunda();
+      });
+    }
     document.getElementById("team-modal-close").addEventListener("click", closeTeamModal);
     document.getElementById("team-modal-dismiss").addEventListener("click", closeTeamModal);
     document.getElementById("team-modal").addEventListener("click", (e) => {
