@@ -15,6 +15,8 @@
   const state = {
     activeTab: "inicio",
     activeSegundaGroup: "g1",
+    activeMobileSection: { dh: "tabla", primera: "tabla", segunda: "tabla" },
+    activeRound: { dh: "last", primera: "last", g1: "last", g2: "last", g3: "last" },
     highlightedTeam: null,
     rulesQuery: "",
     modalTeam: null
@@ -155,7 +157,7 @@
     `;
   }
 
-  function renderStandingsCard(title, badgeText, standings, zones, extraNote = "") {
+  function renderStandingsCard(title, badgeText, standings, zones, extraNote = "", footnote = "") {
     let bodyHtml = "";
 
     if (!standings || standings.length === 0) {
@@ -171,19 +173,20 @@
           const zoneClass = zone ? `zone-${zone.key}` : "";
           const isHl = state.highlightedTeam && state.highlightedTeam === row.team ? "is-highlighted" : "";
           const dg = getGD(row);
+          const noteMarker = row.note ? `<span class="team-row-note" title="${escapeHtml(row.note)}">*</span>` : "";
 
           return `
             <tr class="${zoneClass} ${isHl}" data-team-row="${escapeHtml(row.team)}">
               <td class="pos-cell">${escapeHtml(pos)}º</td>
               <td class="col-team">
-                <button type="button" class="team-link-btn" data-open-team="${escapeHtml(row.team)}">${escapeHtml(row.team)}</button>
+                <button type="button" class="team-link-btn" data-open-team="${escapeHtml(row.team)}">${escapeHtml(row.team)}</button>${noteMarker}
               </td>
               <td>${escapeHtml(row.pj ?? "-")}</td>
-              <td>${escapeHtml(row.pg ?? "-")}</td>
-              <td>${escapeHtml(row.pe ?? "-")}</td>
-              <td>${escapeHtml(row.pp ?? "-")}</td>
-              <td>${escapeHtml(row.gf ?? "-")}</td>
-              <td>${escapeHtml(row.gc ?? "-")}</td>
+              <td class="col-hide-mobile">${escapeHtml(row.pg ?? "-")}</td>
+              <td class="col-hide-mobile">${escapeHtml(row.pe ?? "-")}</td>
+              <td class="col-hide-mobile">${escapeHtml(row.pp ?? "-")}</td>
+              <td class="col-hide-mobile">${escapeHtml(row.gf ?? "-")}</td>
+              <td class="col-hide-mobile">${escapeHtml(row.gc ?? "-")}</td>
               <td>${escapeHtml(formatGD(dg))}</td>
               <td class="pts-cell">${escapeHtml(row.pts ?? "-")}</td>
             </tr>
@@ -199,11 +202,11 @@
                 <th>Pos</th>
                 <th class="col-team">Equipo</th>
                 <th title="Partidos jugados">PJ</th>
-                <th title="Partidos ganados">PG</th>
-                <th title="Partidos empatados">PE</th>
-                <th title="Partidos perdidos">PP</th>
-                <th title="Goles a favor">GF</th>
-                <th title="Goles en contra">GC</th>
+                <th class="col-hide-mobile" title="Partidos ganados">PG</th>
+                <th class="col-hide-mobile" title="Partidos empatados">PE</th>
+                <th class="col-hide-mobile" title="Partidos perdidos">PP</th>
+                <th class="col-hide-mobile" title="Goles a favor">GF</th>
+                <th class="col-hide-mobile" title="Goles en contra">GC</th>
                 <th title="Diferencia de goles">DG</th>
                 <th title="Puntos">PTS</th>
               </tr>
@@ -225,6 +228,7 @@
           </div>`
         : "";
 
+    const footnoteHtml = footnote ? `<div class="standing-footnote">${escapeHtml(footnote)}</div>` : "";
     const noteHtml = extraNote ? `<div class="card-body" style="padding-top:0;"><div class="zone-note">${extraNote}</div></div>` : "";
 
     return `
@@ -234,10 +238,158 @@
           <span class="badge badge-blue">${escapeHtml(badgeText)}</span>
         </div>
         ${standings && standings.length ? bodyHtml : `<div class="card-body">${bodyHtml}</div>`}
+        ${footnoteHtml}
         ${legendHtml}
         ${noteHtml}
       </article>
     `;
+  }
+
+  function renderSubtabs(divKey) {
+    const active = state.activeMobileSection[divKey] || "tabla";
+    const tabs = [
+      { id: "tabla", label: "Tabla" },
+      { id: "jornadas", label: "Jornadas" },
+      { id: "premios", label: "Pichichi/MVP" },
+      { id: "avisos", label: "Avisos" }
+    ];
+    return `
+      <div class="division-subtabs" role="tablist" aria-label="Secciones de la categoría">
+        ${tabs
+          .map(
+            (t) => `
+              <button
+                type="button"
+                class="subtab-btn ${active === t.id ? "is-active" : ""}"
+                data-mobile-subtab="${escapeHtml(t.id)}"
+                data-subtab-div="${escapeHtml(divKey)}"
+                role="tab"
+                aria-selected="${active === t.id ? "true" : "false"}"
+              >
+                ${escapeHtml(t.label)}
+              </button>
+            `
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  function renderRoundBrowserCard(scopeKey, div, source, groupLabel = "") {
+    const history = Array.isArray(source.roundsHistory) ? source.roundsHistory : [];
+    const selected = state.activeRound[scopeKey] || "last";
+
+    const options = [
+      `<option value="next" ${selected === "next" ? "selected" : ""}>Próxima · ${escapeHtml(div.nextRoundLabel)} (${escapeHtml(div.nextRoundDates)})</option>`,
+      `<option value="last" ${selected === "last" ? "selected" : ""}>Última · ${escapeHtml(div.lastRoundLabel)}</option>`,
+      ...history
+        .slice()
+        .sort((a, b) => (b.round || 0) - (a.round || 0))
+        .map(
+          (r) => `<option value="j${escapeHtml(r.round)}" ${selected === `j${r.round}` ? "selected" : ""}>${escapeHtml(r.label || `Jornada ${r.round}`)}</option>`
+        )
+    ].join("");
+
+    let contentHtml = "";
+    let badgeText = "";
+    let cardTitle = "";
+
+    const prefix = groupLabel ? `${groupLabel} · ` : "";
+
+    if (selected === "next") {
+      cardTitle = `Horarios · ${prefix}${div.nextRoundLabel}`;
+      badgeText = div.nextRoundDates;
+      contentHtml = renderMatchesInner(source.nextMatches, "schedule", "Horarios pendientes de cargar.");
+    } else if (selected === "last") {
+      cardTitle = `Resultados · ${prefix}${div.lastRoundLabel}`;
+      badgeText = "Última jornada";
+      const lastMvp = source.mvp || div.mvp || div.globalMvp || null;
+      contentHtml =
+        renderMatchesInner(source.lastResults, "results", "Resultados pendientes de cargar.") +
+        (lastMvp && lastMvp.player
+          ? `<div class="round-mvp-inline"><strong>★ MVP ${escapeHtml(div.lastRoundLabel)}:</strong> ${escapeHtml(lastMvp.player)} (${escapeHtml(lastMvp.team)})</div>`
+          : "");
+    } else {
+      const roundNum = parseInt(selected.replace("j", ""), 10);
+      const item = history.find((r) => r.round === roundNum);
+      if (item) {
+        const lbl = item.label || `Jornada ${item.round}`;
+        cardTitle = `Resultados · ${prefix}${lbl}`;
+        badgeText = "Histórico";
+        contentHtml =
+          renderMatchesInner(item.results, "results", "No hay partidos registrados para esta jornada.") +
+          (item.mvp && item.mvp.player
+            ? `<div class="round-mvp-inline"><strong>★ MVP ${escapeHtml(lbl)}:</strong> ${escapeHtml(item.mvp.player)} (${escapeHtml(item.mvp.team)})</div>`
+            : "");
+      } else {
+        cardTitle = `Resultados · ${prefix}${div.lastRoundLabel}`;
+        badgeText = "Última jornada";
+        contentHtml = renderMatchesInner(source.lastResults, "results", "Resultados pendientes de cargar.");
+      }
+    }
+
+    return `
+      <article class="card">
+        <div class="card-header">
+          <h3 class="card-title">${escapeHtml(cardTitle)}</h3>
+          <span class="badge ${selected === "next" ? "badge-gold" : "badge-navy"}">${escapeHtml(badgeText)}</span>
+        </div>
+        <div class="card-body">
+          <div class="round-selector-bar">
+            <label class="round-selector-label" for="round-select-${escapeHtml(scopeKey)}">Seleccionar jornada:</label>
+            <select id="round-select-${escapeHtml(scopeKey)}" class="round-select" data-round-scope="${escapeHtml(scopeKey)}">
+              ${options}
+            </select>
+          </div>
+          ${contentHtml}
+        </div>
+      </article>
+    `;
+  }
+
+  function renderMatchesInner(matches, mode, emptyText) {
+    if (!matches || matches.length === 0) {
+      return renderEmptyState(
+        mode === "results" ? "Resultados pendientes de cargar" : "Horarios pendientes de cargar",
+        emptyText
+      );
+    }
+
+    return `<div class="matches-list">${matches
+      .map((m) => {
+        if (m.bye) {
+          return `
+            <div class="match-row is-bye">
+              <span class="match-team is-home">${escapeHtml(m.home)}</span>
+              <span class="match-bye-badge">DESCANSA</span>
+            </div>
+          `;
+        }
+
+        let center = "";
+        if (m.status === "APLAZADO") {
+          center = `<span class="match-score is-postponed">APLAZADO</span>`;
+        } else if (mode === "results") {
+          center = `<span class="match-score">${escapeHtml(m.homeScore)} - ${escapeHtml(m.awayScore)}</span>`;
+        } else {
+          center = `<span class="match-time">${escapeHtml(m.time || "Hora TBD")}</span>`;
+        }
+
+        const metaParts = [m.date, m.venue, m.note].filter(Boolean);
+        const metaHtml = metaParts.length
+          ? `<div class="match-meta">${metaParts.map((p) => `<span>${escapeHtml(p)}</span>`).join(" · ")}</div>`
+          : "";
+
+        return `
+          <div class="match-row">
+            <span class="match-team is-home">${escapeHtml(m.home)}</span>
+            <div class="match-center">${center}</div>
+            <span class="match-team is-away">${escapeHtml(m.away)}</span>
+            ${metaHtml}
+          </div>
+        `;
+      })
+      .join("")}</div>`;
   }
 
   function renderMatchesCard(title, badgeText, matches, mode, emptyText) {
@@ -583,6 +735,7 @@
   function renderDH() {
     const d = DATA.dh;
     const panel = document.getElementById("panel-dh");
+    const mobileSec = state.activeMobileSection.dh || "tabla";
 
     panel.innerHTML = `
       <header class="section-header">
@@ -594,16 +747,25 @@
         <span class="badge badge-gold">Temporada 2026-27</span>
       </header>
 
-      <div class="division-layout">
+      ${renderSubtabs("dh")}
+
+      <div class="division-layout" data-mobile-section="${escapeHtml(mobileSec)}">
         <div class="division-stack">
-          ${renderStandingsCard(`Clasificación · ${d.phaseLabel}`, d.lastRoundLabel, d.standings, d.zones)}
-          ${renderMatchesCard(`Resultados · ${d.lastRoundLabel}`, "Última jornada", d.lastResults, "results", "Adjunta el acta de la Jornada 8 de División de Honor o añádela en data.js.")}
-          ${renderMatchesCard(`Próximos partidos · ${d.nextRoundLabel}`, d.nextRoundDates, d.nextMatches, "schedule", "Los horarios de la Jornada 9 (16/01/2027) aparecerán aquí al cargarse.")}
+          <div data-section="tabla">
+            ${renderStandingsCard(`Clasificación · ${d.phaseLabel}`, d.lastRoundLabel, d.standings, d.zones)}
+          </div>
+          <div data-section="jornadas">
+            ${renderRoundBrowserCard("dh", d, d)}
+          </div>
         </div>
         <div class="division-stack">
-          ${renderMvpCard(d.mvp, d.lastRoundLabel)}
-          ${renderPichichiCard(d.pichichi)}
-          ${renderNoticesCard("Avisos y partidos aplazados", "DH", d.notices, "No hay avisos ni aplazamientos registrados en data.js.")}
+          <div data-section="premios" class="division-stack">
+            ${renderMvpCard(d.mvp, d.lastRoundLabel)}
+            ${renderPichichiCard(d.pichichi)}
+          </div>
+          <div data-section="avisos">
+            ${renderNoticesCard("Avisos y partidos aplazados", "DH", d.notices, "No hay avisos ni aplazamientos registrados en data.js.")}
+          </div>
         </div>
       </div>
     `;
@@ -616,6 +778,7 @@
     const d = DATA.primera;
     const panel = document.getElementById("panel-primera");
     const combinedPostponed = d.postponed || [];
+    const mobileSec = state.activeMobileSection.primera || "tabla";
 
     panel.innerHTML = `
       <header class="section-header">
@@ -627,17 +790,26 @@
         <span class="badge badge-blue">Temporada 2026-27</span>
       </header>
 
-      <div class="division-layout">
+      ${renderSubtabs("primera")}
+
+      <div class="division-layout" data-mobile-section="${escapeHtml(mobileSec)}">
         <div class="division-stack">
-          ${renderStandingsCard(`Clasificación · ${d.phaseLabel}`, d.lastRoundLabel, d.standings, d.zones)}
-          ${renderMatchesCard(`Resultados · ${d.lastRoundLabel}`, "Finalizados", d.lastResults, "results", "Adjunta el documento de Primera División (J9) o edita data.js.")}
-          ${renderMatchesCard(`Horarios · ${d.nextRoundLabel}`, d.nextRoundDates, d.nextMatches, "schedule", "Los horarios de la Jornada 10 (13 a 16 de enero de 2027) aparecerán aquí al cargarse.")}
+          <div data-section="tabla">
+            ${renderStandingsCard(`Clasificación · ${d.phaseLabel}`, d.lastRoundLabel, d.standings, d.zones)}
+          </div>
+          <div data-section="jornadas">
+            ${renderRoundBrowserCard("primera", d, d)}
+          </div>
         </div>
         <div class="division-stack">
-          ${renderMvpCard(d.mvp, d.lastRoundLabel)}
-          ${renderPichichiCard(d.pichichi)}
-          ${renderNoticesCard("Partidos aplazados y nuevas fechas", "Calendario", combinedPostponed, "La lista detallada de partidos aplazados con sus nuevas fechas aparecerá aquí.")}
-          ${d.notices && d.notices.length ? renderNoticesCard("Avisos de la categoría", "1ª División", d.notices, "") : ""}
+          <div data-section="premios" class="division-stack">
+            ${renderMvpCard(d.mvp, d.lastRoundLabel)}
+            ${renderPichichiCard(d.pichichi)}
+          </div>
+          <div data-section="avisos" class="division-stack">
+            ${renderNoticesCard("Partidos aplazados y nuevas fechas", "Calendario", combinedPostponed, "La lista detallada de partidos aplazados con sus nuevas fechas aparecerá aquí.")}
+            ${d.notices && d.notices.length ? renderNoticesCard("Avisos de la categoría", "1ª División", d.notices, "") : ""}
+          </div>
         </div>
       </div>
     `;
@@ -723,6 +895,10 @@
     const grpPichichi = (grp.pichichi && grp.pichichi.length) ? grp.pichichi : (d.globalPichichi || []);
     const grpMvp = grp.mvp || d.globalMvp || null;
     const grpNotices = (grp.notices && grp.notices.length) ? grp.notices : (d.globalNotices || []);
+    const mobileSec = state.activeMobileSection.segunda || "tabla";
+    const footnote = (grp.standings || []).some((r) => r.note)
+      ? "* " + grp.standings.find((r) => r.note).note
+      : "";
 
     panel.innerHTML = `
       <header class="section-header">
@@ -752,20 +928,29 @@
           .join("")}
       </div>
 
-      <div class="division-layout">
+      ${renderSubtabs("segunda")}
+
+      <div class="division-layout" data-mobile-section="${escapeHtml(mobileSec)}">
         <div class="division-stack">
-          ${renderStandingsCard(`Clasificación · ${grp.name}`, d.lastRoundLabel, grp.standings, d.zones, phaseNote)}
-          ${renderMatchesCard(`Resultados · ${grp.name} · ${d.lastRoundLabel}`, "Última jornada", grp.lastResults, "results", `Adjunta los resultados de ${grp.name} (${d.lastRoundLabel}) o edítalos en data.js.`)}
-          ${renderMatchesCard(`Horarios · ${grp.name} · ${d.nextRoundLabel}`, d.nextRoundDates, grp.nextMatches, "schedule", `Los horarios de ${d.nextRoundLabel} (${d.nextRoundDates}) aparecerán aquí.`)}
+          <div data-section="tabla">
+            ${renderStandingsCard(`Clasificación · ${grp.name}`, d.lastRoundLabel, grp.standings, d.zones, phaseNote, footnote)}
+          </div>
+          <div data-section="jornadas">
+            ${renderRoundBrowserCard(grp.id, d, grp, grp.name)}
+          </div>
         </div>
         <div class="division-stack">
-          ${renderMvpCard(grpMvp, `Segunda División · ${d.lastRoundLabel}`)}
-          ${renderPichichiCard(grpPichichi)}
-          ${renderNoticesCard("Avisos y sanciones", "2ª División", grpNotices, `No hay avisos ni sanciones cargados para ${grp.name}.`)}
+          <div data-section="premios" class="division-stack">
+            ${renderMvpCard(grpMvp, `Segunda División · ${d.lastRoundLabel}`)}
+            ${renderPichichiCard(grpPichichi)}
+          </div>
+          <div data-section="avisos">
+            ${renderNoticesCard("Avisos y sanciones", "2ª División", grpNotices, `No hay avisos ni sanciones cargados para ${grp.name}.`)}
+          </div>
         </div>
       </div>
 
-      <div class="cross-group-grid">
+      <div class="cross-group-grid" data-mobile-section="${escapeHtml(mobileSec)}">
         ${renderCrossGroupTable(4, "Comparativa de 4º clasificados", "Mejor 4º → Oro", "El mejor 4º entre Grupo 1, 2 y 3 accede a Serie Oro; los otros dos 4º pasan a Serie Plata.")}
         ${renderCrossGroupTable(7, "Comparativa de 7º clasificados", "2 mejores 7º → Plata", "Los dos mejores 7º entre los tres grupos pasan a Serie Plata; el restante disputa Serie Bronce.")}
       </div>
@@ -1042,6 +1227,14 @@
           <div class="modal-stat-box"><strong>${escapeHtml(entry.stats.pj)}</strong><span>Jugados</span></div>
           <div class="modal-stat-box"><strong>${escapeHtml(formatGD(entry.stats.dg))}</strong><span>DG</span></div>
         </div>
+        <div class="modal-stats-sub">
+          <div class="modal-stat-mini"><strong>${escapeHtml(entry.stats.pg ?? "-")}</strong><span>G</span></div>
+          <div class="modal-stat-mini"><strong>${escapeHtml(entry.stats.pe ?? "-")}</strong><span>E</span></div>
+          <div class="modal-stat-mini"><strong>${escapeHtml(entry.stats.pp ?? "-")}</strong><span>P</span></div>
+          <div class="modal-stat-mini"><strong>${escapeHtml(entry.stats.gf ?? "-")}</strong><span>GF</span></div>
+          <div class="modal-stat-mini"><strong>${escapeHtml(entry.stats.gc ?? "-")}</strong><span>GC</span></div>
+        </div>
+        ${entry.stats.note ? `<div class="modal-note-box"><strong>Nota oficial:</strong> ${escapeHtml(entry.stats.note)}</div>` : ""}
       `
       : `<p style="margin:0; font-size:13.5px; color:var(--text-muted);">Estadísticas pendientes de cargar en clasificación.</p>`;
 
@@ -1315,10 +1508,30 @@
         return;
       }
 
+      const subtabBtn = e.target.closest("[data-mobile-subtab]");
+      if (subtabBtn) {
+        const divKey = subtabBtn.dataset.subtabDiv;
+        state.activeMobileSection[divKey] = subtabBtn.dataset.mobileSubtab;
+        if (divKey === "dh") renderDH();
+        if (divKey === "primera") renderPrimera();
+        if (divKey === "segunda") renderSegunda();
+        return;
+      }
+
       const teamBtn = e.target.closest("[data-open-team]");
       if (teamBtn) {
         openTeamModal(teamBtn.dataset.openTeam);
       }
+    });
+
+    document.querySelector(".site-main").addEventListener("change", (e) => {
+      const sel = e.target.closest("[data-round-scope]");
+      if (!sel) return;
+      const scope = sel.dataset.roundScope;
+      state.activeRound[scope] = sel.value;
+      if (scope === "dh") renderDH();
+      else if (scope === "primera") renderPrimera();
+      else renderSegunda();
     });
 
     // Eventos del modal

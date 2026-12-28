@@ -980,6 +980,123 @@ code {
 }
 
 /* ==========================================================================
+   Sub-pestañas de división (visibles en móvil) y selector de jornadas
+   ========================================================================== */
+.division-subtabs {
+  display: none;
+}
+
+.round-selector-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.round-selector-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--blue-dark);
+}
+
+.round-select {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--white);
+  color: var(--blue-dark);
+  font-weight: 700;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.round-select:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(0, 51, 160, 0.14);
+}
+
+.round-mvp-inline {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--gold-soft) 0%, var(--white) 100%);
+  border: 1px solid var(--gold-border);
+  border-left: 3px solid var(--gold);
+  font-size: 13px;
+  color: var(--blue-dark);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.round-mvp-inline strong {
+  color: var(--zone-gold-text);
+}
+
+.team-row-note {
+  display: inline-block;
+  margin-left: 5px;
+  color: var(--zone-danger-text);
+  font-weight: 900;
+  font-size: 13px;
+}
+
+.standing-footnote {
+  padding: 8px 18px 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  border-top: 1px dashed var(--border);
+}
+
+.modal-stats-sub {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.modal-stat-mini {
+  text-align: center;
+  padding: 8px 4px;
+  border-radius: 7px;
+  background: var(--white);
+  border: 1px solid var(--border);
+}
+
+.modal-stat-mini strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--blue-dark);
+}
+
+.modal-stat-mini span {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.modal-note-box {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  font-size: 12.5px;
+  color: #5C4506;
+}
+
+/* ==========================================================================
    Vistas de División (DH, Primera, Segunda)
    ========================================================================== */
 .group-selector {
@@ -1910,6 +2027,80 @@ code {
 }
 
 @media (max-width: 720px) {
+  /* Solo la barra de pestañas 3x2 queda fija al hacer scroll */
+  .site-header {
+    position: static;
+    box-shadow: none;
+  }
+
+  .main-nav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 4px 16px rgba(0, 31, 102, 0.14);
+  }
+
+  /* Sub-pestañas tipo app dentro de cada división */
+  .division-subtabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    padding: 5px;
+    margin-bottom: 14px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .subtab-btn {
+    padding: 8px 4px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: center;
+    transition: background var(--transition), color var(--transition);
+  }
+
+  .subtab-btn.is-active {
+    background: var(--blue-soft);
+    color: var(--blue-dark);
+    box-shadow: inset 0 0 0 1px var(--blue-border);
+  }
+
+  /* Mostrar solo el bloque de la sub-pestaña activa en móvil */
+  .division-layout[data-mobile-section] [data-section] {
+    display: none;
+  }
+  .division-layout[data-mobile-section="tabla"] [data-section="tabla"],
+  .division-layout[data-mobile-section="jornadas"] [data-section="jornadas"],
+  .division-layout[data-mobile-section="premios"] [data-section="premios"],
+  .division-layout[data-mobile-section="avisos"] [data-section="avisos"] {
+    display: block;
+  }
+  .cross-group-grid[data-mobile-section] {
+    display: none;
+  }
+  .cross-group-grid[data-mobile-section="tabla"] {
+    display: grid;
+  }
+
+  /* Tabla compacta sin scroll horizontal en móvil: Pos, Equipo, PJ, DG, PTS */
+  .standings-table th.col-hide-mobile,
+  .standings-table td.col-hide-mobile {
+    display: none;
+  }
+
+  .standings-table td.col-team {
+    white-space: normal;
+    line-height: 1.2;
+  }
+
   .header-inner {
     flex-direction: column;
     align-items: stretch;
