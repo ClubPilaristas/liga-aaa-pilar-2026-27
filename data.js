@@ -76,7 +76,10 @@ window.LIGA_DATA = {
       {
         round: 7,
         label: "Jornada 7",
-        mvp: null,
+        mvp: {
+          player: "FERNANDO MUÑOZ GARCÍA, FERNANDO MUÑOZ PERALES, JOSÉ LAFUENTE ORTIZ e IGNACIO MONTERO LAVÍN",
+          team: "CAMPASACYR · LA CANASTA MECÁNICA"
+        },
         results: [
           { home: "UD MOVIMIENTO", away: "ASTON BIRRA", status: "APLAZADO", note: "Pendiente de fecha" },
           { home: "BICA JUNIORS", away: "INTER CANNONIERI", status: "APLAZADO", note: "Lun 11 ene, 20:00 (patio norte)" },
@@ -243,7 +246,10 @@ window.LIGA_DATA = {
       {
         round: 8,
         label: "Jornada 8",
-        mvp: { player: "FERNANDO MUÑOZ GARCÍA / JOSÉ LAFUENTE ORTIZ / IGNACIO MONTERO LAVÍN", team: "CAMPASACYR · LA CANASTA MECÁNICA" },
+        mvp: {
+          player: "FERNANDO MUÑOZ GARCÍA, FERNANDO MUÑOZ PERALES, JOSÉ LAFUENTE ORTIZ e IGNACIO MONTERO LAVÍN",
+          team: "CAMPASACYR · LA CANASTA MECÁNICA"
+        },
         results: [
           { home: "BANCOMOLOCOS", away: "A&G", homeScore: 4, awayScore: 13 },
           { home: "BOLUSSIA FC", away: "TOMAREM FC", homeScore: 3, awayScore: 5 },
@@ -453,7 +459,11 @@ window.LIGA_DATA = {
         ],
         roundsHistory: [
           {
-            round: 7, label: "Jornada 7", mvp: null,
+            round: 7, label: "Jornada 7",
+            mvp: {
+              player: "FERNANDO MUÑOZ GARCÍA, FERNANDO MUÑOZ PERALES, JOSÉ LAFUENTE ORTIZ e IGNACIO MONTERO LAVÍN",
+              team: "CAMPASACYR · LA CANASTA MECÁNICA"
+            },
             results: [
               { home: "HURACÁN 90 ARTIC", away: "CICLOGÉNESIS FC", homeScore: 2, awayScore: 5 },
               { home: "SCHALKE TEMETO", away: "BUNGA", homeScore: 2, awayScore: 3 },
@@ -555,7 +565,11 @@ window.LIGA_DATA = {
         ],
         roundsHistory: [
           {
-            round: 7, label: "Jornada 7", mvp: null,
+            round: 7, label: "Jornada 7",
+            mvp: {
+              player: "FERNANDO MUÑOZ GARCÍA, FERNANDO MUÑOZ PERALES, JOSÉ LAFUENTE ORTIZ e IGNACIO MONTERO LAVÍN",
+              team: "CAMPASACYR · LA CANASTA MECÁNICA"
+            },
             results: [
               { home: "MAPO FC", away: "HABANEROS FR", homeScore: 12, awayScore: 5 },
               { home: "NEW TEAM", away: "CHICHARRITOS FC", homeScore: 3, awayScore: 6 },
@@ -660,7 +674,11 @@ window.LIGA_DATA = {
         ],
         roundsHistory: [
           {
-            round: 7, label: "Jornada 7", mvp: null,
+            round: 7, label: "Jornada 7",
+            mvp: {
+              player: "FERNANDO MUÑOZ GARCÍA, FERNANDO MUÑOZ PERALES, JOSÉ LAFUENTE ORTIZ e IGNACIO MONTERO LAVÍN",
+              team: "CAMPASACYR · LA CANASTA MECÁNICA"
+            },
             results: [
               { home: "SPARTAK 94", away: "RAPID", homeScore: 2, awayScore: 4 },
               { home: "ADE 71", away: "NERI", homeScore: 4, awayScore: 2 },
