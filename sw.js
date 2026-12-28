@@ -5,7 +5,7 @@
    - Estrategia "Stale While Revalidate" para estilos, scripts e iconos.
    ========================================================================== */
 
-const CACHE_NAME = "liga-aa-pilar-v1";
+const CACHE_NAME = "liga-aa-pilar-v2";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",

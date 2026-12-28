@@ -497,6 +497,10 @@ code {
   background: var(--blue);
 }
 
+.tab-label-short {
+  display: none;
+}
+
 .tab-count {
   font-size: 11px;
   font-weight: 700;
@@ -1950,9 +1954,55 @@ code {
     grid-template-columns: 1fr;
   }
 
+  .nav-inner {
+    overflow-x: visible;
+    padding: 6px 12px;
+  }
+
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    min-width: 0;
+  }
+
   .nav-tab {
-    padding: 12px 13px;
-    font-size: 13px;
+    justify-content: center;
+    padding: 9px 6px;
+    font-size: 12px;
+    gap: 4px;
+    min-height: 40px;
+    border-radius: 8px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+  }
+
+  .nav-tab.is-active {
+    background: var(--blue);
+    color: var(--white);
+    border-color: var(--blue);
+  }
+
+  .nav-tab.is-active::after {
+    display: none;
+  }
+
+  .tab-label-full {
+    display: none;
+  }
+
+  .tab-label-short {
+    display: inline;
+  }
+
+  .tab-count {
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+
+  .nav-tab.is-active .tab-count {
+    background: var(--gold);
+    color: var(--blue-dark);
   }
 
   .match-row {
