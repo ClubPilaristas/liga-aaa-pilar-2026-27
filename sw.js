@@ -1,17 +1,18 @@
 /* ==========================================================================
    Service Worker · Liga Antiguos Alumnos El Pilar (PWA)
-   - Estrategia "Network First" para data.js y HTML (siempre datos frescos
-     cuando hay conexión; fallback offline si no hay cobertura en el patio).
-   - Estrategia "Stale While Revalidate" para estilos, scripts e iconos.
+   - Estrategia "Network First" para HTML, CSS, JS y data.js:
+     siempre recibes los cambios de diseño y jornadas al instante cuando hay
+     internet, y si no hay cobertura en el patio funciona offline con caché.
+   - Estrategia "Stale While Revalidate" para imágenes e iconos.
    ========================================================================== */
 
-const CACHE_NAME = "liga-aa-pilar-v2";
+const CACHE_NAME = "liga-aa-pilar-v3";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./data.js",
-  "./app.js",
+  "./styles.css?v=3",
+  "./data.js?v=3",
+  "./app.js?v=3",
   "./manifest.webmanifest",
   "./assets/logo-liga.jpg",
   "./assets/icon-180.png",
@@ -47,16 +48,17 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  const isDataOrHtml =
+  const isCodeOrHtml =
     req.mode === "navigate" ||
-    url.pathname.endsWith("data.js") ||
     url.pathname.endsWith(".html") ||
+    url.pathname.endsWith(".css") ||
+    url.pathname.endsWith(".js") ||
+    url.pathname.endsWith(".webmanifest") ||
     url.pathname.endsWith("/");
 
-  if (isDataOrHtml) {
-    // Network first para recibir siempre la última jornada publicada
+  if (isCodeOrHtml) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-store" })
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();
@@ -69,7 +71,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Stale-while-revalidate para CSS, JS e imágenes
+  // Stale-while-revalidate para imágenes e iconos
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)

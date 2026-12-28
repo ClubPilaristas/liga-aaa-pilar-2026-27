@@ -1198,9 +1198,14 @@
       (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")
     ) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch((err) => {
-          console.warn("No se pudo registrar el Service Worker:", err);
-        });
+        navigator.serviceWorker
+          .register("./sw.js", { updateViaCache: "none" })
+          .then((reg) => {
+            reg.update();
+          })
+          .catch((err) => {
+            console.warn("No se pudo registrar el Service Worker:", err);
+          });
       });
     }
 
